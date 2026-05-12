@@ -67,7 +67,53 @@ if __name__ == '__main__':
     parameters = Parameters()
     manager = Manager(parameters)
 
-    display_apartments(manager)
-    display_tenants(manager)
-    
-    print(f"\n{'=' * 70}\n")
+    if len(sys.argv) == 3:
+        
+        apartment_key = sys.argv[1]
+        year = int(sys.argv[2])
+
+        print_section_header(f"rachunek: {apartment_key} / {year}")
+        for month in range(1, 13):
+            settlement = manager.get_settlement(apartment_key, year, month)
+            if settlement is None:
+                print(f"\nApartmentu '{apartment_key}' nie znaleziono.")
+                break
+            tenants_settlements = manager.create_tenants_settlements(settlement)
+            costs = manager.get_apartment_costs(apartment_key, year, month)
+            if costs == 0.0 and not tenants_settlements:
+                continue
+            print_subsection_header(f"miesiac/rok: {month}/{year}")
+            print(f"  Koszta razem: {format_currency(settlement.total_due_pln)}")
+            for ts in tenants_settlements:
+                print(f"  • {ts.tenant:<30} wisi: {format_currency(ts.total_due_pln)}")
+
+    elif len(sys.argv) == 4:
+        
+        apartment_key = sys.argv[1]
+        year = int(sys.argv[2])
+        month = int(sys.argv[3])
+
+        print_section_header(f"Apartament: {apartment_key} / {month}/{year}")
+        settlement = manager.get_settlement(apartment_key, year, month)
+        if settlement is None:
+            print(f"\nApartmentu '{apartment_key}' nie znaleziono.")
+            sys.exit(1)
+
+        tenants_settlements = manager.create_tenants_settlements(settlement)
+        print(f"\n  Koszta razem:   {format_currency(settlement.total_due_pln)}")
+        print(f"  mieszkancy ({len(tenants_settlements)}):")
+        for ts in tenants_settlements:
+            print(f"  • {ts.tenant:<30} owes: {format_currency(ts.total_due_pln)}")
+
+        debtors = manager.get_debtors(apartment_key, year, month)
+        if debtors:
+            print_subsection_header("dluznicy:")
+            for name in debtors:
+                print(f"{name}")
+        else:
+            print("\n Wszyscy oplaceni")
+
+    else:
+        
+        display_apartments(manager)
+        display_tenants(manager)

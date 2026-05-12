@@ -71,4 +71,38 @@ class Manager:
             )
         for tenant in tenants_in_apartment ] 
     
+    def get_debtors(self, apartment_key: str, year: int, month: int) -> List[str]:
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+        if apartment_key not in self.apartments:
+            return None
+
+        debtors = []
+        for tenant in self.tenants.values():
+            if tenant.apartment != apartment_key:
+                continue
+            transfers_sum = sum(
+                t.amount_pln for t in self.transfers
+                if t.tenant == tenant.name
+                and t.settlement_year == year
+                and t.settlement_month == month
+            )
+            if transfers_sum < tenant.rent_pln:
+                debtors.append(tenant.name)
+
+        return debtors
+
+
+    def get_tax(self, year: int, month: int, tax_rate: float) -> int:
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+
+        total_income = sum(
+            t.amount_pln for t in self.transfers
+            if t.settlement_year == year
+            and t.settlement_month == month
+        )
+
+        return round(total_income * tax_rate)
+    
     
